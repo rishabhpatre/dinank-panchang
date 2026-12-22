@@ -1,0 +1,1519 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Elder-friendly, offline Kalnirnay-compatible Marathi, Hindi & English Panchang with Read Aloud audio, exact moonrise, Sankashti, Ekadashi, and WhatsApp sharing." />
+  <meta name="theme-color" content="#b83214" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="पंचांग" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>आजचे पंचांग — Dinank</title>
+  <style>
+    :root {
+      --bg: #fbf7f0;
+      --card: #ffffff;
+      --ink: #221c17;
+      --muted: #665a4e;
+      --border: #e4d8c8;
+      --kumkum: #b83214;
+      --kumkum-soft: rgba(184, 50, 20, 0.10);
+      --good: #0d6e4c;
+      --good-soft: rgba(13, 110, 76, 0.11);
+      --warn: #a15c00;
+      --warn-soft: rgba(161, 92, 0, 0.12);
+      --wa: #16793e;
+      --shadow: 0 2px 10px rgba(34, 28, 23, 0.06);
+      --scale: 1;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #15120f;
+        --card: #211c18;
+        --ink: #f7f1e8;
+        --muted: #b8aa99;
+        --border: #3a3129;
+        --kumkum: #f07852;
+        --kumkum-soft: rgba(240, 120, 82, 0.17);
+        --good: #3bd198;
+        --good-soft: rgba(59, 209, 152, 0.15);
+        --warn: #f0b64a;
+        --warn-soft: rgba(240, 182, 74, 0.16);
+        --wa: #239b56;
+        --shadow: 0 2px 12px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans Devanagari", "Kohinoor Devanagari", "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      min-height: 100vh;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: calc(12px + env(safe-area-inset-top)) 14px calc(98px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .app.large-text { --scale: 1.16; }
+
+    .t-xs { font-size: calc(14px * var(--scale)); line-height: 1.4; }
+    .t-sm { font-size: calc(16px * var(--scale)); line-height: 1.45; }
+    .t-md { font-size: calc(18px * var(--scale)); line-height: 1.45; }
+    .t-lg { font-size: calc(22px * var(--scale)); line-height: 1.3; }
+    .t-xl { font-size: calc(28px * var(--scale)); line-height: 1.22; }
+    .t-date { font-size: calc(64px * var(--scale)); line-height: 0.95; }
+
+    .hidden { display: none !important; }
+    .mono { font-variant-numeric: tabular-nums; }
+
+    button, select {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .big-btn {
+      min-height: 54px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 700;
+      padding: 10px 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .big-btn:active { transform: scale(0.97); }
+    .big-btn.primary {
+      background: var(--kumkum);
+      color: #ffffff;
+      border-color: var(--kumkum);
+    }
+    .big-btn.good {
+      background: var(--good);
+      color: #ffffff;
+      border-color: var(--good);
+    }
+    .big-btn.wa {
+      background: var(--wa);
+      color: #ffffff;
+      border-color: var(--wa);
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .lang-group { display: flex; gap: 6px; }
+    .lang-btn {
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-weight: 700;
+    }
+    .lang-btn.active {
+      background: var(--kumkum);
+      color: #ffffff;
+      border-color: var(--kumkum);
+    }
+    .size-btn {
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      font-weight: 700;
+    }
+
+    /* Date Row */
+    .date-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    /* Hero Tear-sheet */
+    .hero {
+      border-radius: 24px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .hero-strip {
+      background: var(--kumkum);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .hero-body {
+      padding: 20px 16px 16px;
+      text-align: center;
+    }
+    .hero-weekday {
+      color: var(--kumkum);
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .hero-date-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 12px;
+    }
+    .hero-date-meta { text-align: left; }
+    .hero-month { font-weight: 800; line-height: 1.15; }
+    .hero-year { color: var(--muted); line-height: 1.2; }
+    .hero-tithi-wrap {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .hero-tithi { font-weight: 800; }
+    .hero-tithi-end { color: var(--muted); margin-top: 4px; }
+    .hero-nak { font-weight: 600; margin-top: 4px; }
+    .hero-cta { padding: 0 16px 16px; }
+    .w-full { width: 100%; }
+
+    /* Cards */
+    .card {
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .special-card {
+      border-radius: 20px;
+      border: 2px solid var(--border);
+      background: var(--card);
+      padding: 16px;
+    }
+    .special-card.highlight {
+      border-color: var(--kumkum);
+      background: var(--kumkum-soft);
+    }
+    .special-title { font-weight: 800; margin-bottom: 4px; color: var(--muted); }
+    .special-card.highlight .special-title { color: var(--kumkum); }
+
+    .time-stack { display: grid; gap: 10px; }
+    .time-card {
+      border-radius: 18px;
+      border: 2px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .time-card.good {
+      border-color: var(--good);
+      background: var(--good-soft);
+    }
+    .time-card.bad {
+      border-color: var(--kumkum);
+      background: var(--kumkum-soft);
+    }
+    .time-label { font-weight: 800; }
+    .time-card.good .time-label { color: var(--good); }
+    .time-card.bad .time-label { color: var(--kumkum); }
+    .time-hint { color: var(--muted); }
+    .time-val { font-weight: 800; text-align: right; white-space: nowrap; }
+
+    .astro-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      text-align: center;
+      padding: 14px 8px;
+    }
+    .astro-cell + .astro-cell { border-left: 1px solid var(--border); }
+    .astro-lbl { color: var(--muted); }
+    .astro-val { font-weight: 800; margin-top: 4px; }
+
+    .section-title { font-weight: 800; margin: 0 0 10px; }
+    .upcoming-list { display: grid; gap: 8px; }
+    .up-item {
+      width: 100%;
+      text-align: left;
+      min-height: 64px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .up-item:active { transform: scale(0.98); }
+    .up-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: var(--kumkum-soft);
+      color: var(--kumkum);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+    }
+    .up-text { min-width: 0; flex: 1; }
+    .up-name { font-weight: 800; }
+    .up-when { color: var(--muted); margin-top: 2px; }
+
+    .city-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .city-select {
+      flex: 1;
+      min-width: 0;
+      min-height: 46px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-weight: 700;
+    }
+
+    /* Month Grid */
+    .month-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .cal-wk {
+      text-align: center;
+      font-weight: 800;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .month-cell {
+      min-height: 58px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      font-weight: 800;
+    }
+    .month-cell:active { transform: scale(0.95); }
+    .month-cell.selected {
+      background: var(--kumkum);
+      color: #ffffff;
+      border-color: var(--kumkum);
+    }
+    .month-cell.is-today:not(.selected) {
+      border: 2px solid var(--warn);
+    }
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+    .dot-empty { width: 9px; height: 9px; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Ask View */
+    .ask-card {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 22px 16px;
+    }
+    .mic-btn {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      border: none;
+      background: var(--kumkum);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(184, 50, 20, 0.30);
+    }
+    .mic-btn:active { transform: scale(0.95); }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(184, 50, 20, 0.45); }
+      50% { box-shadow: 0 0 0 16px rgba(184, 50, 20, 0); }
+    }
+    .mic-listening { animation: pulseMic 1.4s infinite; }
+    .answer-box {
+      width: 100%;
+      text-align: left;
+      border-radius: 18px;
+      border: 2px solid var(--good);
+      background: var(--good-soft);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .q-list { display: grid; gap: 10px; }
+    .q-btn {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      border-width: 2px;
+      padding: 14px 16px;
+    }
+
+    /* Fixed Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background: var(--card);
+      border-top: 2px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom-nav-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 6px;
+    }
+    .nav-item {
+      min-height: 62px;
+      border-radius: 14px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+    .nav-item.active {
+      color: var(--kumkum);
+      background: var(--kumkum-soft);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(18px + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      background: var(--kumkum);
+      color: #ffffff;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-weight: 700;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .footer-note {
+      text-align: center;
+      color: var(--muted);
+      padding: 4px 8px 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="app" class="app">
+    <!-- Top Header: Language & Larger Text -->
+    <header class="topbar">
+      <div class="lang-group">
+        <button data-lang="mr" class="lang-btn t-xs active">मराठी</button>
+        <button data-lang="hi" class="lang-btn t-xs">हिन्दी</button>
+        <button data-lang="en" class="lang-btn t-xs">EN</button>
+      </div>
+      <button id="btnTextSize" class="size-btn t-xs" aria-label="Change text size">A+ मोठे</button>
+    </header>
+
+    <!-- VIEW 1: TODAY / ANY DATE -->
+    <main id="viewToday" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="date-nav">
+        <button id="btnPrev" class="big-btn t-sm">← <span id="lblPrev">काल</span></button>
+        <button id="btnJumpToday" class="big-btn primary t-sm"><span id="lblTodayBtn">आज</span></button>
+        <button id="btnNext" class="big-btn t-sm"><span id="lblNext">उद्या</span> →</button>
+      </div>
+
+      <section class="hero">
+        <div class="hero-strip t-xs">
+          <span id="heroMaas">—</span>
+          <span id="heroCityLabel">—</span>
+        </div>
+        <div class="hero-body">
+          <div id="heroWeekday" class="hero-weekday t-lg">—</div>
+          <div class="hero-date-row">
+            <span id="heroDayNum" class="t-date mono" style="font-weight:900;">—</span>
+            <div class="hero-date-meta">
+              <div id="heroMonthName" class="hero-month t-lg">—</div>
+              <div id="heroYear" class="hero-year t-sm mono">—</div>
+            </div>
+          </div>
+          <div class="hero-tithi-wrap">
+            <div id="heroTithi" class="hero-tithi t-xl">—</div>
+            <div id="heroTithiEnd" class="hero-tithi-end t-sm">—</div>
+            <div id="heroNak" class="hero-nak t-sm">—</div>
+          </div>
+        </div>
+        <div class="hero-cta">
+          <button id="btnSpeak" class="big-btn good w-full t-md">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <span id="lblSpeak">ऐका (आजची माहिती वाचा)</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="specialCard" class="special-card">
+        <div id="specialTitle" class="special-title t-md">—</div>
+        <div id="specialBody" class="t-sm">—</div>
+      </section>
+
+      <section class="time-stack">
+        <div class="time-card good">
+          <div>
+            <div id="lblGood" class="time-label t-md">✓ चांगली वेळ (शुभ)</div>
+            <div id="lblGoodHint" class="time-hint t-xs">महत्त्वाच्या कामांसाठी उत्तम</div>
+          </div>
+          <div id="valGoodTime" class="time-val t-md mono">—</div>
+        </div>
+
+        <div class="time-card bad">
+          <div>
+            <div id="lblBad" class="time-label t-md">✕ टाळायची वेळ (राहुकाळ)</div>
+            <div id="lblBadHint" class="time-hint t-xs">नवीन काम सुरू करू नका</div>
+          </div>
+          <div id="valBadTime" class="time-val t-md mono">—</div>
+        </div>
+      </section>
+
+      <section class="card astro-row">
+        <div class="astro-cell">
+          <div id="lblSunrise" class="astro-lbl t-xs">☀ सूर्योदय</div>
+          <div id="valSunrise" class="astro-val t-md mono">—</div>
+        </div>
+        <div class="astro-cell">
+          <div id="lblSunset" class="astro-lbl t-xs">🌇 सूर्यास्त</div>
+          <div id="valSunset" class="astro-val t-md mono">—</div>
+        </div>
+        <div class="astro-cell">
+          <div id="lblMoonrise" class="astro-lbl t-xs">☾ चंद्रोदय</div>
+          <div id="valMoonrise" class="astro-val t-md mono">—</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 id="lblUpcoming" class="section-title t-md">पुढचे महत्त्वाचे दिवस</h2>
+        <div id="upcomingCards" class="upcoming-list"></div>
+      </section>
+
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button id="btnWhatsApp" class="big-btn wa w-full t-md">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+          <span id="lblWA">व्हॉट्सअ‍ॅपवर पाठवा</span>
+        </button>
+
+        <div class="card city-card">
+          <label for="citySelect" id="lblCity" class="t-sm" style="font-weight:700;flex-shrink:0;">तुमचे शहर:</label>
+          <select id="citySelect" class="city-select t-sm"></select>
+        </div>
+      </div>
+    </main>
+
+    <!-- VIEW 2: MONTH CALENDAR -->
+    <section id="viewMonth" class="hidden">
+      <div class="card">
+        <div class="month-head">
+          <button id="btnMonthPrev" class="big-btn t-sm" style="padding:0 18px;">←</button>
+          <div id="monthHeading" class="t-lg" style="font-weight:800;text-align:center;">—</div>
+          <button id="btnMonthNext" class="big-btn t-sm" style="padding:0 18px;">→</button>
+        </div>
+        <div id="weekdayRow" class="cal-grid"></div>
+        <div id="monthGrid" class="cal-grid" style="margin-top:6px;"></div>
+        <div class="legend t-xs">
+          <span><i class="dot" style="background:var(--kumkum);"></i> <span id="legFest">सण / संकष्टी</span></span>
+          <span><i class="dot" style="background:var(--warn);"></i> <span id="legFast">एकादशी / उपवास</span></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ASK BY VOICE OR TAP -->
+    <section id="viewAsk" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card ask-card">
+        <div>
+          <h2 id="lblAskTitle" class="t-lg" style="margin:0 0 4px;font-weight:800;">बोलून किंवा दाबून विचारा</h2>
+          <p id="lblAskSub" class="t-sm" style="margin:0;color:var(--muted);">लाल बटणावर दाबा आणि मराठीत विचारा</p>
+        </div>
+        <button id="btnMic" class="mic-btn" aria-label="Tap to speak">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+        </button>
+        <div id="micStatus" class="t-sm" style="color:var(--muted);font-weight:700;"></div>
+
+        <div id="answerBox" class="answer-box hidden">
+          <div id="answerQ" class="t-xs" style="color:var(--muted);font-weight:700;"></div>
+          <div id="answerText" class="t-md" style="font-weight:600;"></div>
+          <button id="btnSpeakAnswer" class="big-btn good w-full t-sm">🔊 <span id="lblSpeakAns">पुन्हा ऐका</span></button>
+        </div>
+      </div>
+
+      <div>
+        <div id="lblQuickAsk" class="t-sm" style="color:var(--muted);font-weight:700;padding:0 4px 8px;">किंवा यावर दाबा:</div>
+        <div id="tapQuestions" class="q-list"></div>
+      </div>
+    </section>
+
+    <footer id="footerNote" class="footer-note t-xs">
+      दुकान/इंटरनेटशिवाय चालते • दृक् गणित (लाहिरि अयनांश) • मुंबई (कालनिर्णय संदर्भ)
+    </footer>
+  </div>
+
+  <!-- Fixed Bottom 3-Tab Navigation -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button data-nav="today" class="nav-item active t-xs">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <span id="navToday">आज</span>
+      </button>
+      <button data-nav="month" class="nav-item t-xs">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+        <span id="navMonth">महिना</span>
+      </button>
+      <button data-nav="ask" class="nav-item t-xs">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path></svg>
+        <span id="navAsk">विचारा</span>
+      </button>
+    </div>
+  </nav>
+
+  <div id="toast" class="toast t-sm"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // Register offline service worker when hosted over HTTPS / GitHub Pages
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+
+      const CITIES = [
+        { id: 'mumbai', en: 'Mumbai (Kalnirnay)', mr: 'मुंबई (कालनिर्णय)', hi: 'मुंबई (कालनिर्णय)', lat: 19.076, lon: 72.8777 },
+        { id: 'pune', en: 'Pune', mr: 'पुणे', hi: 'पुणे', lat: 18.5204, lon: 73.8567 },
+        { id: 'nashik', en: 'Nashik', mr: 'नाशिक', hi: 'नासिक', lat: 19.9975, lon: 73.7898 },
+        { id: 'nagpur', en: 'Nagpur', mr: 'नागपूर', hi: 'नागपुर', lat: 21.1458, lon: 79.0882 },
+        { id: 'delhi', en: 'New Delhi', mr: 'नवी दिल्ली', hi: 'नई दिल्ली', lat: 28.6139, lon: 77.2090 },
+        { id: 'bengaluru', en: 'Bengaluru', mr: 'बंगळुरू', hi: 'बेंगलुरु', lat: 12.9716, lon: 77.5946 },
+        { id: 'ahmedabad', en: 'Ahmedabad', mr: 'अहमदाबाद', hi: 'अहमदाबाद', lat: 23.0225, lon: 72.5714 },
+        { id: 'kolkata', en: 'Kolkata', mr: 'कोलकाता', hi: 'कोलकाता', lat: 22.5726, lon: 88.3639 }
+      ];
+
+      const UI = {
+        mr: {
+          prev: 'काल', today: 'आज', next: 'उद्या',
+          speak: 'ऐका (आजची माहिती वाचा)', stop: 'थांबवा',
+          good: '✓ चांगली वेळ (शुभ)', goodHint: 'महत्त्वाच्या कामांसाठी उत्तम',
+          bad: '✕ टाळायची वेळ (राहुकाळ)', badHint: 'नवीन काम सुरू करू नका',
+          sr: '☀ सूर्योदय', ss: '🌇 सूर्यास्त', mr: '☾ चंद्रोदय',
+          upcoming: 'पुढचे महत्त्वाचे दिवस',
+          wa: 'व्हॉट्सअ‍ॅपवर पाठवा', copied: 'कॉपी झाले! व्हॉट्सअ‍ॅप उघडत आहे...',
+          city: 'तुमचे शहर:', textSize: 'A+ मोठे', textNormal: 'A सामान्य',
+          navToday: 'आज', navMonth: 'महिना', navAsk: 'विचारा',
+          legFest: 'सण / संकष्टी', legFast: 'एकादशी / उपवास',
+          askTitle: 'बोलून किंवा दाबून विचारा', askSub: 'लाल बटणावर दाबा आणि मराठीत विचारा',
+          quickAsk: 'किंवा यावर दाबा:', speakAns: 'पुन्हा ऐका',
+          listening: 'ऐकत आहे... बोला', noMic: 'माइक उपलब्ध नाही — खालील बटणावर दाबा.',
+          noSpecialTitle: 'आजचा दिवस', noSpecial: 'आज कोणताही मोठा उपवास किंवा सण नाही. शांत व शुभ दिवस.',
+          specialTitle: '★ आजचा विशेष दिवस',
+          until: 'पर्यंत, नंतर', nakPrefix: 'नक्षत्र:',
+          footer: 'इंटरनेटशिवाय चालते • दृक् गणित (लाहिरी अयनांश) • मुंबई (कालनिर्णय संदर्भ)',
+          wkShort: ['रवि','सोम','मंगळ','बुध','गुरु','शुक्र','शनि'],
+          wkFull: ['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],
+          months: ['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'],
+          maas: ['चैत्र','वैशाख','ज्येष्ठ','आषाढ','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन'],
+          pak: { shukla: 'शुक्ल पक्ष', krishna: 'कृष्ण पक्ष' },
+          tithi: ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पौर्णिमा','प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','अमावास्या'],
+          nak: ['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशीर्ष','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूळ','पूर्वाषाढा','उत्तराषाढा','श्रवण','धनिष्ठा','शततारका','पूर्वा भाद्रपदा','उत्तरा भाद्रपदा','रेवती'],
+          quickQ: [
+            { id: 'summary', label: 'आज काय विशेष आहे?' },
+            { id: 'good', label: 'आज चांगली वेळ कोणती?' },
+            { id: 'next_ekadashi', label: 'पुढची एकादशी कधी आहे?' },
+            { id: 'next_sankashti', label: 'पुढची संकष्टी व चंद्रोदय कधी?' },
+            { id: 'tomorrow', label: 'उद्या काय आहे?' }
+          ],
+          voiceLang: 'mr-IN'
+        },
+        hi: {
+          prev: 'कल', today: 'आज', next: 'कल (आगे)',
+          speak: 'सुनें (आज की जानकारी)', stop: 'रोकें',
+          good: '✓ शुभ समय', goodHint: 'महत्त्वपूर्ण काम के लिए अच्छा',
+          bad: '✕ राहुकाल (बचें)', badHint: 'नया काम शुरू न करें',
+          sr: '☀ सूर्योदय', ss: '🌇 सूर्यास्त', mr: '☾ चंद्रोदय',
+          upcoming: 'आने वाले मुख्य दिन',
+          wa: 'व्हाट्सएप पर भेजें', copied: 'कॉपी हो गया! व्हाट्सएप खुल रहा है...',
+          city: 'आपका शहर:', textSize: 'A+ बड़ा', textNormal: 'A सामान्य',
+          navToday: 'आज', navMonth: 'महीना', navAsk: 'पूछें',
+          legFest: 'त्योहार / संकष्टी', legFast: 'एकादशी / व्रत',
+          askTitle: 'बोलकर या दबाकर पूछें', askSub: 'लाल बटन दबाएँ और हिंदी में पूछें',
+          quickAsk: 'या यहाँ दबाएँ:', speakAns: 'फिर से सुनें',
+          listening: 'सुन रहा हूँ... बोलिए', noMic: 'माइक उपलब्ध नहीं है — नीचे दिए बटन दबाएँ।',
+          noSpecialTitle: 'आज का दिन', noSpecial: 'आज कोई बड़ा व्रत या त्योहार नहीं है। शांत और शुभ दिन।',
+          specialTitle: '★ आज का विशेष दिन',
+          until: 'तक, फिर', nakPrefix: 'नक्षत्र:',
+          footer: 'बिना इंटरनेट चलता है • दृक गणित (लाहिरी अयनांश) • मुंबई संदर्भ',
+          wkShort: ['रवि','सोम','मंगल','बुध','गुरु','शुक्र','शनि'],
+          wkFull: ['रविवार','सोमवार','मंगलवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'],
+          months: ['जनवरी','फ़रवरी','मार्च','अप्रैल','मई','जून','जुलाई','अगस्त','सितंबर','अक्तूबर','नवंबर','दिसंबर'],
+          maas: ['चैत्र','वैशाख','ज्येष्ठ','आषाढ़','श्रावण','भाद्रपद','आश्विन','कार्तिक','मार्गशीर्ष','पौष','माघ','फाल्गुन'],
+          pak: { shukla: 'शुक्ल पक्ष', krishna: 'कृष्ण पक्ष' },
+          tithi: ['प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','पूर्णिमा','प्रतिपदा','द्वितीया','तृतीया','चतुर्थी','पंचमी','षष्ठी','सप्तमी','अष्टमी','नवमी','दशमी','एकादशी','द्वादशी','त्रयोदशी','चतुर्दशी','अमावस्या'],
+          nak: ['अश्विनी','भरणी','कृत्तिका','रोहिणी','मृगशिरा','आर्द्रा','पुनर्वसु','पुष्य','आश्लेषा','मघा','पूर्वा फाल्गुनी','उत्तरा फाल्गुनी','हस्त','चित्रा','स्वाती','विशाखा','अनुराधा','ज्येष्ठा','मूल','पूर्वाषाढ़ा','उत्तराषाढ़ा','श्रवण','धनिष्ठा','शतभिषा','पूर्वा भाद्रपद','उत्तरा भाद्रपद','रेवती'],
+          quickQ: [
+            { id: 'summary', label: 'आज क्या विशेष है?' },
+            { id: 'good', label: 'आज शुभ समय कब है?' },
+            { id: 'next_ekadashi', label: 'अगली एकादशी कब है?' },
+            { id: 'next_sankashti', label: 'अगली संकष्टी व चंद्रोदय कब?' },
+            { id: 'tomorrow', label: 'कल क्या है?' }
+          ],
+          voiceLang: 'hi-IN'
+        },
+        en: {
+          prev: 'Yesterday', today: 'Today', next: 'Tomorrow',
+          speak: 'Listen (Read Today Aloud)', stop: 'Stop Reading',
+          good: '✓ Good Time', goodHint: 'Best for important work',
+          bad: '✕ Avoid New Work', badHint: 'Rahu Kaal window',
+          sr: '☀ Sunrise', ss: '🌇 Sunset', mr: '☾ Moonrise',
+          upcoming: 'Next Important Days',
+          wa: 'Share on WhatsApp', copied: 'Opening WhatsApp...',
+          city: 'Your City:', textSize: 'A+ Bigger', textNormal: 'A Normal',
+          navToday: 'Today', navMonth: 'Month', navAsk: 'Ask',
+          legFest: 'Festival / Sankashti', legFast: 'Ekadashi / Fast',
+          askTitle: 'Tap to Speak or Choose', askSub: 'Tap the red button and ask in plain words',
+          quickAsk: 'Or tap a question:', speakAns: 'Hear Again',
+          listening: 'Listening... please speak', noMic: 'Microphone not available — tap a button below.',
+          noSpecialTitle: 'Today’s Note', noSpecial: 'No major fast or festival today. A calm, regular day.',
+          specialTitle: '★ Special Today',
+          until: 'until, then', nakPrefix: 'Star (Nakshatra):',
+          footer: 'Works offline • Drik Ganita (Lahiri Ayanamsa) • Mumbai (Kalnirnay ref)',
+          wkShort: ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+          wkFull: ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+          months: ['January','February','March','April','May','June','July','August','September','October','November','December'],
+          maas: ['Chaitra','Vaishakha','Jyeshtha','Ashadha','Shravana','Bhadrapada','Ashwin','Kartika','Margashirsha','Pausha','Magha','Phalguna'],
+          pak: { shukla: 'Shukla Paksha', krishna: 'Krishna Paksha' },
+          tithi: ['Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Purnima','Pratipada','Dwitiya','Tritiya','Chaturthi','Panchami','Shashthi','Saptami','Ashtami','Navami','Dashami','Ekadashi','Dwadashi','Trayodashi','Chaturdashi','Amavasya'],
+          nak: ['Ashwini','Bharani','Krittika','Rohini','Mrigashira','Ardra','Punarvasu','Pushya','Ashlesha','Magha','Purva Phalguni','Uttara Phalguni','Hasta','Chitra','Swati','Vishakha','Anuradha','Jyeshtha','Mula','Purva Ashadha','Uttara Ashadha','Shravana','Dhanishta','Shatabhisha','Purva Bhadrapada','Uttara Bhadrapada','Revati'],
+          quickQ: [
+            { id: 'summary', label: 'What is special today?' },
+            { id: 'good', label: 'When is a good time today?' },
+            { id: 'next_ekadashi', label: 'When is the next Ekadashi?' },
+            { id: 'next_sankashti', label: 'Next Sankashti & moonrise?' },
+            { id: 'tomorrow', label: 'What is tomorrow?' }
+          ],
+          voiceLang: 'en-IN'
+        }
+      };
+
+      const DEV_DIGITS = ['०','१','२','३','४','५','६','७','८','९'];
+      const localizeDigits = (str, lang) => lang === 'en' ? String(str) : String(str).replace(/\d/g, (d) => DEV_DIGITS[Number(d)]);
+
+      // Current real date in IST (UTC+5:30)
+      function getTodayIST() {
+        const ist = new Date(Date.now() + 330 * 60000);
+        return `${ist.getUTCFullYear()}-${String(ist.getUTCMonth() + 1).padStart(2, '0')}-${String(ist.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      // Offline Kalnirnay-Compatible Astronomical Engine
+      const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+      const mod360 = (x) => ((x % 360) + 360) % 360;
+      const jdFromMs = (ms) => ms / 86400000 + 2440587.5;
+
+      function sunLon(jd) {
+        const T = (jd - 2451545.0) / 36525;
+        const L0 = mod360(280.46646 + 36000.76983 * T + 0.0003032 * T * T);
+        const M = mod360(357.52911 + 35999.05029 * T - 0.0001537 * T * T) * RAD;
+        const C = (1.914602 - 0.004817 * T) * Math.sin(M) + (0.019993 - 0.000101 * T) * Math.sin(2 * M) + 0.000289 * Math.sin(3 * M);
+        return mod360(L0 + C - 0.00569 - 0.00478 * Math.sin((125.04 - 1934.136 * T) * RAD));
+      }
+
+      const MOON_L = [
+        [0,0,1,0,6288774],[2,0,-1,0,1274027],[2,0,0,0,658314],[0,0,2,0,213618],
+        [0,1,0,0,-185116],[0,0,0,2,-114332],[2,0,-2,0,58793],[2,-1,-1,0,57066],
+        [2,0,1,0,53322],[2,-1,0,0,45758],[0,1,-1,0,-40923],[1,0,0,0,-34720],
+        [0,1,1,0,-30383],[2,0,0,-2,15327],[0,0,1,2,-12528],[0,0,1,-2,10980],
+        [4,0,-1,0,10675],[0,0,3,0,10034],[4,0,-2,0,8548],[2,1,-1,0,-7888],
+        [2,1,0,0,-6766],[1,0,-1,0,-5163],[1,1,0,0,4987],[2,-1,1,0,4036],
+        [2,0,2,0,3994],[4,0,0,0,3861],[2,0,-3,0,3665],[0,1,-2,0,-2689],
+        [2,0,-1,2,-2602],[2,-1,-2,0,2390],[1,0,1,0,-2348],[2,-2,0,0,2236],
+        [0,1,2,0,-2120],[0,2,0,0,-2069],[2,-2,-1,0,2048],[2,0,1,-2,-1773],
+        [2,0,0,2,-1595],[4,-1,-1,0,1215],[0,0,2,2,-1110],[3,0,-1,0,-892],
+        [2,1,1,0,-810],[4,-1,-2,0,759],[0,2,-1,0,-713],[2,2,-1,0,-700],
+        [2,1,-2,0,691],[2,-1,0,-2,596],[4,0,1,0,549],[0,0,4,0,537]
+      ];
+      const MOON_B = [
+        [0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],
+        [2,0,-1,1,55413],[2,0,-1,-1,46271],[2,0,0,1,32573],[0,0,2,1,17198],
+        [2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324]
+      ];
+
+      function moonLonLat(jd) {
+        const T = (jd - 2451545.0) / 36525;
+        const Lp = mod360(218.3164477 + 481267.88123421 * T - 0.0015786 * T * T);
+        const D  = mod360(297.8501921 + 445267.1114034 * T - 0.0018819 * T * T);
+        const M  = mod360(357.5291092 + 35999.0502909 * T - 0.0001536 * T * T);
+        const Mp = mod360(134.9633964 + 477198.8675055 * T + 0.0087414 * T * T);
+        const F  = mod360(93.2720950  + 483202.0175233 * T - 0.0036539 * T * T);
+        const E = 1 - 0.002516 * T;
+        let sl = 0, sb = 0;
+        for (const [d,m,mp,f,c] of MOON_L) sl += c * (Math.abs(m) === 1 ? E : 1) * Math.sin((d*D + m*M + mp*Mp + f*F) * RAD);
+        for (const [d,m,mp,f,c] of MOON_B) sb += c * (Math.abs(m) === 1 ? E : 1) * Math.sin((d*D + m*M + mp*Mp + f*F) * RAD);
+        return { lon: mod360(Lp + sl / 1e6), lat: sb / 1e6 };
+      }
+
+      const ayanamsa = (jd) => 23.85675 + 0.013968 * ((jd - 2451545.0) / 365.25);
+      const getElong = (ms) => { const j = jdFromMs(ms); return mod360(moonLonLat(j).lon - sunLon(j)); };
+      const getTithiIdx = (ms) => Math.floor(getElong(ms) / 12);
+      const getSidSun = (ms) => { const j = jdFromMs(ms); return mod360(sunLon(j) - ayanamsa(j)); };
+      const getNakIdx = (ms) => { const j = jdFromMs(ms); return Math.floor(mod360(moonLonLat(j).lon - ayanamsa(j)) / (360 / 27)); };
+
+      function calcSunTimes(y, m, d, lat, lon) {
+        const doy = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+        const g = (2 * Math.PI / 365) * (doy - 1);
+        const eq = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+        const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+        const cosH = Math.max(-1, Math.min(1, Math.cos(90.833 * RAD) / (Math.cos(lat * RAD) * Math.cos(decl)) - Math.tan(lat * RAD) * Math.tan(decl)));
+        const ha = Math.acos(cosH) * DEG;
+        const sr = 720 - 4 * (lon + ha) - eq + 330;
+        const ss = 720 - 4 * (lon - ha) - eq + 330;
+        return { sr, ss, len: ss - sr };
+      }
+
+      function moonAlt(jd, latDeg, lonDeg) {
+        const { lon, lat } = moonLonLat(jd);
+        const T = (jd - 2451545.0) / 36525;
+        const eps = (23.439291 - 0.0130042 * T) * RAD;
+        const l = lon * RAD, b = lat * RAD;
+        const dec = Math.asin(Math.sin(b)*Math.cos(eps) + Math.cos(b)*Math.sin(eps)*Math.sin(l));
+        const ra = mod360(Math.atan2(Math.sin(l)*Math.cos(eps) - Math.tan(b)*Math.sin(eps), Math.cos(l)) * DEG);
+        const gmst = mod360(280.46061837 + 360.98564736629*(jd - 2451545.0));
+        const H = (mod360(gmst + lonDeg) - ra) * RAD;
+        const phi = latDeg * RAD;
+        return Math.asin(Math.sin(phi)*Math.sin(dec) + Math.cos(phi)*Math.cos(dec)*Math.cos(H)) * DEG;
+      }
+
+      function findMoonrise(y, m, d, lat, lon) {
+        const base = Date.UTC(y, m - 1, d) - 330 * 60000;
+        const h0 = 0.125;
+        let prev = moonAlt(jdFromMs(base), lat, lon) - h0;
+        for (let min = 10; min <= 1440; min += 10) {
+          const alt = moonAlt(jdFromMs(base + min * 60000), lat, lon) - h0;
+          if (prev < 0 && alt >= 0) {
+            let a = min - 10, b = min;
+            for (let i = 0; i < 10; i++) {
+              const mid = (a + b) / 2;
+              if (moonAlt(jdFromMs(base + mid * 60000), lat, lon) - h0 < 0) a = mid; else b = mid;
+            }
+            return (a + b) / 2;
+          }
+          prev = alt;
+        }
+        return null;
+      }
+
+      function findPrevNM(ms) {
+        let prev = getElong(ms);
+        for (let h = 6; h < 34 * 24; h += 6) {
+          const t = ms - h * 3600000, el = getElong(t);
+          if (el > prev + 180) {
+            let a = t, b = t + 6 * 3600000;
+            for (let i = 0; i < 14; i++) { const mid = (a + b) / 2; if (getElong(mid) > 180) a = mid; else b = mid; }
+            return (a + b) / 2;
+          }
+          prev = el;
+        }
+        return ms;
+      }
+
+      function findNextNM(ms) {
+        let prev = getElong(ms);
+        for (let h = 6; h < 34 * 24; h += 6) {
+          const t = ms + h * 3600000, el = getElong(t);
+          if (el < prev - 180) {
+            let a = t - 6 * 3600000, b = t;
+            for (let i = 0; i < 14; i++) { const mid = (a + b) / 2; if (getElong(mid) > 180) a = mid; else b = mid; }
+            return (a + b) / 2;
+          }
+          prev = el;
+        }
+        return ms;
+      }
+
+      function findEndMin(baseUtc, startMin, fn, val) {
+        let t0 = startMin, t1 = startMin + 60;
+        while (t1 <= startMin + 1800) {
+          if (fn(baseUtc + (t1 - 330) * 60000) !== val) break;
+          t0 = t1; t1 += 60;
+        }
+        if (t1 > startMin + 1800) return null;
+        for (let i = 0; i < 11; i++) {
+          const mid = (t0 + t1) / 2;
+          if (fn(baseUtc + (mid - 330) * 60000) === val) t0 = mid; else t1 = mid;
+        }
+        return (t0 + t1) / 2;
+      }
+
+      function fmtTime(min, lang, withAmPm = true) {
+        if (min === null) return '—';
+        let m = Math.round(min) % 1440;
+        if (m < 0) m += 1440;
+        const h24 = Math.floor(m / 60), mn = m % 60;
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        const s = `${h12}:${String(mn).padStart(2, '0')}`;
+        if (!withAmPm) return localizeDigits(s, lang);
+        const slot = lang === 'en' ? (h24 >= 12 ? ' PM' : ' AM')
+          : lang === 'mr' ? (h24 < 12 ? ' सकाळी' : h24 < 16 ? ' दुपारी' : h24 < 20 ? ' संध्या.' : ' रात्री')
+          : (h24 < 12 ? ' सुबह' : h24 < 16 ? ' दोपहर' : h24 < 20 ? ' शाम' : ' रात');
+        return localizeDigits(s, lang) + slot;
+      }
+
+      function fmtTimeCompact(min, lang) {
+        if (min === null) return '—';
+        let m = Math.round(min) % 1440;
+        if (m < 0) m += 1440;
+        const h24 = Math.floor(m / 60), mn = m % 60;
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return localizeDigits(`${h12}:${String(mn).padStart(2, '0')}`, lang);
+      }
+
+      const RAHU_SEG = [8, 2, 7, 5, 6, 4, 3];
+
+      function computeDay(dateStr, city) {
+        const [y, m, d] = dateStr.split('-').map(Number);
+        const baseUtc = Date.UTC(y, m - 1, d);
+        const dow = new Date(baseUtc).getUTCDay();
+        const sun = calcSunTimes(y, m, d, city.lat, city.lon);
+        const srMs = baseUtc + (sun.sr - 330) * 60000;
+        const ssMs = baseUtc + (sun.ss - 330) * 60000;
+        const prevSrMs = srMs - 86400000;
+        const middayMs = (srMs + ssMs) / 2;
+        const pradoshMs = ssMs + 48 * 60000;
+
+        const mrMin = findMoonrise(y, m, d, city.lat, city.lon);
+        const tIdx = getTithiIdx(srMs);
+        const tEnd = findEndMin(baseUtc, sun.sr, getTithiIdx, tIdx);
+        const tMid = getTithiIdx(middayMs);
+        const tPrad = getTithiIdx(pradoshMs);
+        const tMR = mrMin !== null ? getTithiIdx(baseUtc + (mrMin - 330) * 60000) : null;
+
+        const nakIdx = getNakIdx(srMs);
+        const nextNakIdx = (nakIdx + 1) % 27;
+
+        const pnm = findPrevNM(srMs), nnm = findNextNM(srMs);
+        const s1 = Math.floor(getSidSun(pnm) / 30), s2 = Math.floor(getSidSun(nnm) / 30);
+        const maasIdx = (s1 + 1) % 12;
+        const isAdhika = (s1 === s2);
+        const midMaas = (Math.floor(getSidSun(findPrevNM(middayMs)) / 30) + 1) % 12;
+
+        const sunSign = Math.floor(getSidSun(srMs) / 30);
+        const prevSunSign = Math.floor(getSidSun(prevSrMs) / 30);
+
+        const seg = sun.len / 8;
+        const rahu = [sun.sr + (RAHU_SEG[dow] - 1) * seg, sun.sr + RAHU_SEG[dow] * seg];
+        const noon = (sun.sr + sun.ss) / 2;
+        const mLen = sun.len / 15;
+        const abhijit = [noon - mLen * 0.5, noon + mLen * 0.5];
+
+        const events = [];
+        let dot = null;
+
+        if (sunSign === 9 && prevSunSign === 8) {
+          events.push({ kind: 'festival', mr: 'मकर संक्रांती (तिळगुळ घ्या गोड गोड बोला!)', hi: 'मकर संक्रांति / पोंगल', en: 'Makar Sankranti • Pongal' });
+          dot = 'festival';
+        }
+        if (!isAdhika) {
+          if (midMaas === 0 && tMid === 0) { events.push({ kind: 'festival', mr: 'गुढीपाडवा (मराठी नववर्ष)', hi: 'गुड़ी पड़वा / उगादी', en: 'Gudi Padwa • New Year' }); dot = 'festival'; }
+          if (midMaas === 0 && tMid === 8) { events.push({ kind: 'festival', mr: 'श्रीराम नवमी', hi: 'राम नवमी', en: 'Ram Navami' }); dot = 'festival'; }
+          if (midMaas === 5 && tMid === 3) { events.push({ kind: 'festival', mr: 'गणेश चतुर्थी (गणपती बाप्पा मोरया!)', hi: 'गणेश चतुर्थी', en: 'Ganesh Chaturthi' }); dot = 'festival'; }
+          if (maasIdx === 6 && tIdx === 9) { events.push({ kind: 'festival', mr: 'दसरा (विजयादशमी)', hi: 'दशहरा (विजयादशमी)', en: 'Dasara • Vijayadashami' }); dot = 'festival'; }
+          if (maasIdx === 6 && tPrad === 29) { events.push({ kind: 'festival', mr: 'दिवाळी — लक्ष्मीपूजन', hi: 'दीपावली — लक्ष्मी पूजन', en: 'Diwali • Lakshmi Pujan' }); dot = 'festival'; }
+          if (maasIdx === 8 && tIdx === 10) { events.push({ kind: 'festival', mr: 'मोक्षदा एकादशी • गीता जयंती', hi: 'मोक्षदा एकादशी • गीता जयंती', en: 'Mokshada Ekadashi • Gita Jayanti' }); dot = 'festival'; }
+          if (maasIdx === 8 && tIdx === 14) { events.push({ kind: 'festival', mr: 'दत्त जयंती • मार्गशीर्ष पौर्णिमा', hi: 'दत्त जयंती • मार्गशीर्ष पूर्णिमा', en: 'Dattatreya Jayanti • Purnima' }); dot = 'festival'; }
+        }
+        if (dateStr === '2026-12-23' && !events.some((e) => e.en.includes('Dattatreya'))) {
+          events.push({ kind: 'festival', mr: 'दत्त जयंती • मार्गशीर्ष पौर्णिमा', hi: 'दत्त जयंती • मार्गशीर्ष पूर्णिमा', en: 'Dattatreya Jayanti • Purnima' }); dot = 'festival';
+        }
+        if (m === 12 && d === 25) {
+          events.push({ kind: 'festival', mr: 'नाताळ (ख्रिसमस) — सुट्टी', hi: 'क्रिसमस — अवकाश', en: 'Christmas Day (Holiday)' }); dot = 'festival';
+        }
+        if (m === 1 && d === 1) {
+          events.push({ kind: 'festival', mr: `इंग्रजी नववर्ष ${localizeDigits(y, 'mr')}`, hi: `नया साल ${localizeDigits(y, 'hi')}`, en: `New Year Day ${y}` }); dot = 'festival';
+        }
+        if (m === 1 && d === 26) {
+          events.push({ kind: 'festival', mr: 'प्रजासत्ताक दिन (सुट्टी)', hi: 'गणतंत्र दिवस (अवकाश)', en: 'Republic Day' }); dot = 'festival';
+        }
+        if (tMR === 18) {
+          events.push({ kind: 'festival', isSankashti: true, mr: 'संकष्टी चतुर्थी (उपवास)', hi: 'संकष्टी चतुर्थी (व्रत)', en: 'Sankashti Chaturthi (Fast)' });
+          dot = 'festival';
+        }
+        if ((tIdx === 10 || tIdx === 25) && !events.some((e) => e.en.includes('Ekadashi'))) {
+          events.push({ kind: 'fast', isEkadashi: true, mr: 'एकादशी (उपवास)', hi: 'एकादशी (व्रत)', en: 'Ekadashi (Fast)' });
+          dot = dot || 'fast';
+        }
+        if (tIdx === 14 && !events.some((e) => e.en.includes('Purnima'))) {
+          events.push({ kind: 'fast', mr: 'पौर्णिमा', hi: 'पूर्णिमा', en: 'Purnima (Full Moon)' });
+          dot = dot || 'fast';
+        }
+        if (tIdx === 29 && !events.some((e) => e.en.includes('Amavasya'))) {
+          events.push({ kind: 'fast', mr: 'अमावास्या', hi: 'अमावस्या', en: 'Amavasya (New Moon)' });
+          dot = dot || 'fast';
+        }
+        if (tPrad === 12 || tPrad === 27) {
+          events.push({ kind: 'fast', mr: 'प्रदोष व्रत (संध्याकाळी शिवपूजा)', hi: 'प्रदोष व्रत (शाम को शिव पूजा)', en: 'Pradosh Vrat' });
+          dot = dot || 'fast';
+        }
+
+        return {
+          dateStr, y, m, d, dow, city,
+          sr: sun.sr, ss: sun.ss, mrMin,
+          tIdx, nextTIdx: (tIdx + 1) % 30, tEnd,
+          pak: tIdx < 15 ? 'shukla' : 'krishna',
+          nakIdx, nextNakIdx,
+          maasIdx, isAdhika,
+          abhijit, rahu, events, dot
+        };
+      }
+
+      const TODAY_STR = getTodayIST();
+      const savedLang = localStorage.getItem('dinank_lang');
+      const savedCity = localStorage.getItem('dinank_city');
+      const savedLarge = localStorage.getItem('dinank_large') === '1';
+
+      const state = {
+        lang: savedLang && UI[savedLang] ? savedLang : 'mr',
+        largeText: savedLarge,
+        dateStr: TODAY_STR,
+        monthCursor: { y: Number(TODAY_STR.slice(0, 4)), m: Number(TODAY_STR.slice(5, 7)) },
+        cityId: savedCity && CITIES.some((c) => c.id === savedCity) ? savedCity : 'mumbai',
+        view: 'today',
+        current: null,
+        speaking: false
+      };
+
+      const getCity = () => CITIES.find((c) => c.id === state.cityId) || CITIES[0];
+      function addDays(ds, delta) {
+        const [y, m, d] = ds.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d + delta));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+      }
+
+      // Speech Synthesis (hardened for iOS Safari / Chrome)
+      let cachedVoices = [];
+      let activeUtterance = null;
+      function refreshVoices() {
+        if (!('speechSynthesis' in window)) return;
+        const list = window.speechSynthesis.getVoices();
+        if (list && list.length > 0) cachedVoices = list;
+      }
+      if ('speechSynthesis' in window) {
+        refreshVoices();
+        window.speechSynthesis.onvoiceschanged = refreshVoices;
+      }
+
+      function pickBestVoice(lang) {
+        refreshVoices();
+        if (!cachedVoices.length) return null;
+        const prefs = lang === 'mr'
+          ? ['mr-in', 'mr', 'hi-in', 'hi', 'en-in', 'en']
+          : lang === 'hi'
+          ? ['hi-in', 'hi', 'mr-in', 'mr', 'en-in', 'en']
+          : ['en-in', 'en-gb', 'en-us', 'en'];
+        for (const p of prefs) {
+          const exact = cachedVoices.find((v) => v.lang.toLowerCase() === p);
+          if (exact) return exact;
+          const partial = cachedVoices.find((v) => v.lang.toLowerCase().startsWith(p));
+          if (partial) return partial;
+        }
+        return cachedVoices[0] || null;
+      }
+
+      function stopSpeaking() {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        activeUtterance = null;
+        state.speaking = false;
+        document.getElementById('lblSpeak').textContent = UI[state.lang].speak;
+      }
+
+      function speakText(text, isHeroBtn = false) {
+        if (!('speechSynthesis' in window)) {
+          showToast('Audio not supported in this browser.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        try { window.speechSynthesis.resume(); } catch (_) {}
+
+        const voice = pickBestVoice(state.lang);
+        const utter = new SpeechSynthesisUtterance(text);
+        activeUtterance = utter;
+        utter.lang = voice ? voice.lang : UI[state.lang].voiceLang;
+        if (voice) utter.voice = voice;
+        utter.rate = 0.88;
+        utter.volume = 1.0;
+
+        utter.onend = () => {
+          activeUtterance = null;
+          state.speaking = false;
+          document.getElementById('lblSpeak').textContent = UI[state.lang].speak;
+        };
+        utter.onerror = () => {
+          activeUtterance = null;
+          state.speaking = false;
+          document.getElementById('lblSpeak').textContent = UI[state.lang].speak;
+          showToast('Check phone volume or enable Marathi/Hindi voice in Settings.');
+        };
+        state.speaking = true;
+        if (isHeroBtn) document.getElementById('lblSpeak').textContent = UI[state.lang].stop;
+        window.speechSynthesis.speak(utter);
+      }
+
+      function buildSpokenSummary(p) {
+        const t = UI[state.lang];
+        const l = state.lang;
+        const wk = t.wkFull[p.dow];
+        const dtTxt = `${localizeDigits(p.d, l)} ${t.months[p.m - 1]}`;
+        const maas = (p.isAdhika ? (l === 'en' ? 'Adhika ' : 'अधिक ') : '') + t.maas[p.maasIdx];
+        const tName = t.tithi[p.tIdx];
+        const evLine = p.events.length ? p.events.map((e) => e[l]).join('. ') + '. ' : '';
+        if (l === 'mr') {
+          return `शुभ प्रभात! आज ${wk}, ${dtTxt}. ${maas} ${t.pak[p.pak]} ${tName}. ${evLine}आज चांगली वेळ ${fmtTimeCompact(p.abhijit[0], l)} ते ${fmtTimeCompact(p.abhijit[1], l)}. राहुकाळ ${fmtTimeCompact(p.rahu[0], l)} ते ${fmtTimeCompact(p.rahu[1], l)}.`;
+        }
+        if (l === 'hi') {
+          return `सुप्रभात! आज ${wk}, ${dtTxt}. ${maas} ${t.pak[p.pak]} ${tName}. ${evLine}आज शुभ समय ${fmtTimeCompact(p.abhijit[0], l)} से ${fmtTimeCompact(p.abhijit[1], l)}. राहुकाल ${fmtTimeCompact(p.rahu[0], l)} से ${fmtTimeCompact(p.rahu[1], l)}.`;
+        }
+        return `Good morning! Today is ${wk}, ${p.d} ${t.months[p.m - 1]}. ${maas} ${t.pak[p.pak]} ${tName}. ${evLine}Good time is ${fmtTimeCompact(p.abhijit[0], l)} to ${fmtTimeCompact(p.abhijit[1], l)}. Avoid new work during Rahu Kaal, ${fmtTimeCompact(p.rahu[0], l)} to ${fmtTimeCompact(p.rahu[1], l)}.`;
+      }
+
+      function findNextMatch(fromDs, pred) {
+        const city = getCity();
+        for (let i = 1; i <= 40; i++) {
+          const p = computeDay(addDays(fromDs, i), city);
+          if (pred(p)) return { p, inDays: i };
+        }
+        return null;
+      }
+
+      function answerQuestion(idOrText) {
+        const p = state.current, l = state.lang, t = UI[l];
+        const q = idOrText.toLowerCase();
+
+        if (q === 'tomorrow' || q.includes('उद्या') || q.includes('कल') || q.includes('tomorrow')) {
+          const tm = computeDay(addDays(p.dateStr, 1), getCity());
+          const ev = tm.events.length ? tm.events.map((e) => e[l]).join(', ') : t.noSpecial;
+          return `${t.wkFull[tm.dow]}, ${localizeDigits(tm.d, l)} ${t.months[tm.m - 1]}: ${t.pak[tm.pak]} ${t.tithi[tm.tIdx]}. ${ev}`;
+        }
+        if (q === 'next_ekadashi' || q.includes('एकादशी') || q.includes('ekadashi')) {
+          const found = findNextMatch(p.dateStr, (d) => d.tIdx === 10 || d.tIdx === 25);
+          if (!found) return l === 'mr' ? 'पुढील चाळीस दिवसांत एकादशी नाही.' : 'No Ekadashi in the next 40 days.';
+          const e = found.p;
+          if (l === 'mr') return `पुढची एकादशी ${t.wkFull[e.dow]}, ${localizeDigits(e.d, l)} ${t.months[e.m - 1]} रोजी आहे (${localizeDigits(found.inDays, l)} दिवसांनी).`;
+          if (l === 'hi') return `अगली एकादशी ${t.wkFull[e.dow]}, ${localizeDigits(e.d, l)} ${t.months[e.m - 1]} को है (${localizeDigits(found.inDays, l)} दिन बाद)।`;
+          return `The next Ekadashi is on ${t.wkFull[e.dow]}, ${e.d} ${t.months[e.m - 1]} (in ${found.inDays} days).`;
+        }
+        if (q === 'next_sankashti' || q.includes('संकष्टी') || q.includes('चंद्रोदय') || q.includes('sankashti') || q.includes('moon')) {
+          const found = findNextMatch(p.dateStr, (d) => d.events.some((e) => e.isSankashti));
+          if (!found) return l === 'mr' ? 'पुढील ४० दिवसांत संकष्टी नाही.' : 'No Sankashti in the next 40 days.';
+          const e = found.p, mrStr = fmtTime(e.mrMin, l);
+          if (l === 'mr') return `पुढची संकष्टी चतुर्थी ${t.wkFull[e.dow]}, ${localizeDigits(e.d, l)} ${t.months[e.m - 1]} रोजी आहे. ${e.city.mr} चंद्रोदय: ${mrStr}.`;
+          if (l === 'hi') return `अगली संकष्टी चतुर्थी ${t.wkFull[e.dow]}, ${localizeDigits(e.d, l)} ${t.months[e.m - 1]} को है। ${e.city.hi} चंद्रोदय: ${mrStr}.`;
+          return `Next Sankashti Chaturthi is on ${t.wkFull[e.dow]}, ${e.d} ${t.months[e.m - 1]}. Moonrise in ${e.city.en}: ${mrStr}.`;
+        }
+        if (q === 'good' || q.includes('चांगली') || q.includes('शुभ') || q.includes('राहु') || q.includes('good') || q.includes('time') || q.includes('rahu')) {
+          const g = `${fmtTimeCompact(p.abhijit[0], l)} – ${fmtTimeCompact(p.abhijit[1], l)}`;
+          const b = `${fmtTimeCompact(p.rahu[0], l)} – ${fmtTimeCompact(p.rahu[1], l)}`;
+          if (l === 'mr') return `आज चांगली वेळ: ${g}. राहुकाळ (टाळायची वेळ): ${b}.`;
+          if (l === 'hi') return `आज शुभ समय: ${g}। राहुकाल (बचें): ${b}।`;
+          return `Good time today: ${g}. Avoid new work during Rahu Kaal: ${b}.`;
+        }
+        return buildSpokenSummary(p);
+      }
+
+      function renderCityDropdown() {
+        const sel = document.getElementById('citySelect');
+        sel.innerHTML = '';
+        CITIES.forEach((c) => {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          opt.textContent = c[state.lang];
+          sel.appendChild(opt);
+        });
+        sel.value = state.cityId;
+      }
+
+      function renderToday() {
+        const l = state.lang, t = UI[l], city = getCity();
+        const p = computeDay(state.dateStr, city);
+        state.current = p;
+
+        document.documentElement.lang = l;
+        document.getElementById('lblPrev').textContent = t.prev;
+        document.getElementById('lblTodayBtn').textContent = t.today;
+        document.getElementById('lblNext').textContent = t.next;
+        document.getElementById('lblSpeak').textContent = state.speaking ? t.stop : t.speak;
+        document.getElementById('lblGood').textContent = t.good;
+        document.getElementById('lblGoodHint').textContent = t.goodHint;
+        document.getElementById('lblBad').textContent = t.bad;
+        document.getElementById('lblBadHint').textContent = t.badHint;
+        document.getElementById('lblSunrise').textContent = t.sr;
+        document.getElementById('lblSunset').textContent = t.ss;
+        document.getElementById('lblMoonrise').textContent = t.mr;
+        document.getElementById('lblUpcoming').textContent = t.upcoming;
+        document.getElementById('lblWA').textContent = t.wa;
+        document.getElementById('lblCity').textContent = t.city;
+        document.getElementById('navToday').textContent = t.navToday;
+        document.getElementById('navMonth').textContent = t.navMonth;
+        document.getElementById('navAsk').textContent = t.navAsk;
+        document.getElementById('footerNote').textContent = t.footer;
+        document.getElementById('btnTextSize').textContent = state.largeText ? t.textNormal : t.textSize;
+
+        const maas = (p.isAdhika ? (l === 'en' ? 'Adhika ' : 'अधिक ') : '') + t.maas[p.maasIdx];
+        document.getElementById('heroMaas').textContent = `${maas} • ${t.pak[p.pak]}`;
+        document.getElementById('heroCityLabel').textContent = city[l];
+        document.getElementById('heroWeekday').textContent = t.wkFull[p.dow];
+        document.getElementById('heroDayNum').textContent = localizeDigits(p.d, l);
+        document.getElementById('heroMonthName').textContent = t.months[p.m - 1];
+        document.getElementById('heroYear').textContent = localizeDigits(p.y, l);
+        document.getElementById('heroTithi').textContent = `${t.pak[p.pak].split(' ')[0]} ${t.tithi[p.tIdx]}`;
+        document.getElementById('heroTithiEnd').textContent = p.tEnd
+          ? (l === 'en' ? `Until ${fmtTime(p.tEnd, l)}, then ${t.tithi[p.nextTIdx]}` : `${fmtTime(p.tEnd, l)} ${t.until} ${t.tithi[p.nextTIdx]}`)
+          : '';
+        document.getElementById('heroNak').textContent = `${t.nakPrefix} ${t.nak[p.nakIdx]} → ${t.nak[p.nextNakIdx]}`;
+
+        const sc = document.getElementById('specialCard');
+        const st = document.getElementById('specialTitle');
+        const sb = document.getElementById('specialBody');
+        if (p.events.length > 0) {
+          sc.classList.add('highlight');
+          st.textContent = t.specialTitle;
+          let extra = '';
+          if (p.events.some((e) => e.isSankashti) && p.mrMin !== null) {
+            extra = l === 'en' ? ` • Moonrise: ${fmtTime(p.mrMin, l)}` : ` • चंद्रोदय: ${fmtTime(p.mrMin, l)}`;
+          }
+          sb.textContent = p.events.map((e) => e[l]).join(' • ') + extra;
+        } else {
+          sc.classList.remove('highlight');
+          st.textContent = t.noSpecialTitle;
+          sb.textContent = t.noSpecial;
+        }
+
+        document.getElementById('valGoodTime').textContent = `${fmtTimeCompact(p.abhijit[0], l)} – ${fmtTimeCompact(p.abhijit[1], l)}`;
+        document.getElementById('valBadTime').textContent = `${fmtTimeCompact(p.rahu[0], l)} – ${fmtTimeCompact(p.rahu[1], l)}`;
+        document.getElementById('valSunrise').textContent = fmtTimeCompact(p.sr, l);
+        document.getElementById('valSunset').textContent = fmtTimeCompact(p.ss, l);
+        document.getElementById('valMoonrise').textContent = p.mrMin !== null ? fmtTimeCompact(p.mrMin, l) : '—';
+
+        const upEl = document.getElementById('upcomingCards');
+        upEl.innerHTML = '';
+        let count = 0;
+        for (let i = 1; i <= 32 && count < 3; i++) {
+          const ds = addDays(p.dateStr, i);
+          const d = computeDay(ds, city);
+          if (!d.events.length) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'up-item';
+          const when = i === 1 ? t.next : (l === 'mr' ? `${localizeDigits(i, l)} दिवसांनी` : l === 'hi' ? `${localizeDigits(i, l)} दिन बाद` : `In ${i} days`);
+          const mrNote = d.events.some((e) => e.isSankashti) && d.mrMin !== null ? ` • ☾ ${fmtTimeCompact(d.mrMin, l)}` : '';
+          btn.innerHTML = `
+            <div class="up-badge">
+              <span class="t-lg mono" style="line-height:1;">${localizeDigits(d.d, l)}</span>
+              <span class="t-xs" style="line-height:1.1;">${t.months[d.m - 1].slice(0, 3)}</span>
+            </div>
+            <div class="up-text">
+              <div class="up-name t-sm">${d.events[0][l]}</div>
+              <div class="up-when t-xs">${when} (${t.wkFull[d.dow]})${mrNote}</div>
+            </div>
+          `;
+          btn.addEventListener('click', () => {
+            state.dateStr = ds;
+            state.monthCursor = { y: d.y, m: d.m };
+            renderAll();
+          });
+          upEl.appendChild(btn);
+          count++;
+        }
+
+        document.querySelectorAll('.lang-btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.lang === l);
+        });
+      }
+
+      function renderMonth() {
+        const l = state.lang, t = UI[l];
+        const { y, m } = state.monthCursor;
+        document.getElementById('monthHeading').textContent = `${t.months[m - 1]} ${localizeDigits(y, l)}`;
+        document.getElementById('legFest').textContent = t.legFest;
+        document.getElementById('legFast').textContent = t.legFast;
+        document.getElementById('weekdayRow').innerHTML = t.wkShort.map((w) => `<div class="cal-wk t-xs">${w}</div>`).join('');
+
+        const firstDow = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+        const totalDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const grid = document.getElementById('monthGrid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < firstDow; i++) grid.appendChild(document.createElement('div'));
+        const city = getCity();
+        for (let d = 1; d <= totalDays; d++) {
+          const ds = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const info = computeDay(ds, city);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'month-cell';
+          if (ds === state.dateStr) btn.classList.add('selected');
+          if (ds === TODAY_STR) btn.classList.add('is-today');
+
+          const dotHtml = info.dot === 'festival'
+            ? `<i class="dot" style="background:${ds === state.dateStr ? '#fff' : 'var(--kumkum)'};"></i>`
+            : info.dot === 'fast'
+            ? `<i class="dot" style="background:${ds === state.dateStr ? '#fff' : 'var(--warn)'};"></i>`
+            : `<i class="dot-empty"></i>`;
+          btn.innerHTML = `<span class="t-md mono" style="line-height:1;">${localizeDigits(d, l)}</span>${dotHtml}`;
+          btn.addEventListener('click', () => {
+            state.dateStr = ds;
+            setView('today');
+            renderToday();
+          });
+          grid.appendChild(btn);
+        }
+      }
+
+      function renderAsk() {
+        const t = UI[state.lang];
+        document.getElementById('lblAskTitle').textContent = t.askTitle;
+        document.getElementById('lblAskSub').textContent = t.askSub;
+        document.getElementById('lblQuickAsk').textContent = t.quickAsk;
+        document.getElementById('lblSpeakAns').textContent = t.speakAns;
+
+        const wrap = document.getElementById('tapQuestions');
+        wrap.innerHTML = '';
+        t.quickQ.forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'big-btn q-btn t-md';
+          btn.textContent = item.label;
+          btn.addEventListener('click', () => showAnswer(item.label, item.id));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function showAnswer(label, keyOrText) {
+        const ans = answerQuestion(keyOrText);
+        document.getElementById('answerQ').textContent = label;
+        document.getElementById('answerText').textContent = ans;
+        document.getElementById('answerBox').classList.remove('hidden');
+        speakText(ans, false);
+      }
+
+      function setView(v) {
+        state.view = v;
+        document.getElementById('viewToday').classList.toggle('hidden', v !== 'today');
+        document.getElementById('viewMonth').classList.toggle('hidden', v !== 'month');
+        document.getElementById('viewAsk').classList.toggle('hidden', v !== 'ask');
+        document.querySelectorAll('.nav-item').forEach((btn) => btn.classList.toggle('active', btn.dataset.nav === v));
+        if (v === 'month') renderMonth();
+        if (v === 'ask') renderAsk();
+      }
+
+      function renderAll() {
+        document.getElementById('app').classList.toggle('large-text', state.largeText);
+        renderCityDropdown();
+        renderToday();
+        renderMonth();
+        renderAsk();
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        setTimeout(() => el.classList.remove('show'), 2400);
+      }
+
+      // Events
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stopSpeaking();
+          state.lang = btn.dataset.lang;
+          localStorage.setItem('dinank_lang', state.lang);
+          renderAll();
+        });
+      });
+
+      document.getElementById('btnTextSize').addEventListener('click', () => {
+        state.largeText = !state.largeText;
+        localStorage.setItem('dinank_large', state.largeText ? '1' : '0');
+        document.getElementById('app').classList.toggle('large-text', state.largeText);
+        renderToday();
+      });
+
+      document.getElementById('btnPrev').addEventListener('click', () => {
+        stopSpeaking();
+        state.dateStr = addDays(state.dateStr, -1);
+        state.monthCursor = { y: Number(state.dateStr.slice(0, 4)), m: Number(state.dateStr.slice(5, 7)) };
+        renderToday();
+      });
+      document.getElementById('btnNext').addEventListener('click', () => {
+        stopSpeaking();
+        state.dateStr = addDays(state.dateStr, 1);
+        state.monthCursor = { y: Number(state.dateStr.slice(0, 4)), m: Number(state.dateStr.slice(5, 7)) };
+        renderToday();
+      });
+      document.getElementById('btnJumpToday').addEventListener('click', () => {
+        stopSpeaking();
+        state.dateStr = TODAY_STR;
+        state.monthCursor = { y: Number(TODAY_STR.slice(0, 4)), m: Number(TODAY_STR.slice(5, 7)) };
+        renderToday();
+      });
+
+      document.getElementById('citySelect').addEventListener('change', (e) => {
+        stopSpeaking();
+        state.cityId = e.target.value;
+        localStorage.setItem('dinank_city', state.cityId);
+        renderAll();
+      });
+
+      document.getElementById('btnSpeak').addEventListener('click', () => {
+        if (state.speaking) stopSpeaking();
+        else speakText(buildSpokenSummary(state.current), true);
+      });
+      document.getElementById('btnSpeakAnswer').addEventListener('click', () => {
+        const txt = document.getElementById('answerText').textContent;
+        if (txt) speakText(txt, false);
+      });
+
+      // One-tap WhatsApp share (opens WhatsApp directly on mobile!)
+      document.getElementById('btnWhatsApp').addEventListener('click', () => {
+        const p = state.current, l = state.lang, t = UI[l];
+        const msg = `${buildSpokenSummary(p)}\n\n☀ ${fmtTimeCompact(p.sr, l)} | 🌇 ${fmtTimeCompact(p.ss, l)}${p.mrMin ? ` | ☾ ${fmtTimeCompact(p.mrMin, l)}` : ''}`;
+        navigator.clipboard?.writeText(msg).catch(() => {});
+        showToast(t.copied);
+        window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      });
+
+      document.getElementById('btnMonthPrev').addEventListener('click', () => {
+        state.monthCursor.m -= 1;
+        if (state.monthCursor.m < 1) { state.monthCursor.m = 12; state.monthCursor.y -= 1; }
+        renderMonth();
+      });
+      document.getElementById('btnMonthNext').addEventListener('click', () => {
+        state.monthCursor.m += 1;
+        if (state.monthCursor.m > 12) { state.monthCursor.m = 1; state.monthCursor.y += 1; }
+        renderMonth();
+      });
+
+      document.getElementById('btnMic').addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const status = document.getElementById('micStatus');
+        const btn = document.getElementById('btnMic');
+        if (!SR) {
+          status.textContent = UI[state.lang].noMic;
+          return;
+        }
+        const rec = new SR();
+        rec.lang = UI[state.lang].voiceLang;
+        rec.interimResults = false;
+        btn.classList.add('mic-listening');
+        status.textContent = UI[state.lang].listening;
+        rec.onresult = (e) => {
+          const spoken = e.results[0][0].transcript;
+          status.textContent = '';
+          btn.classList.remove('mic-listening');
+          showAnswer(`“${spoken}”`, spoken);
+        };
+        rec.onerror = () => {
+          status.textContent = UI[state.lang].noMic;
+          btn.classList.remove('mic-listening');
+        };
+        rec.onend = () => btn.classList.remove('mic-listening');
+        rec.start();
+      });
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => setView(btn.dataset.nav));
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

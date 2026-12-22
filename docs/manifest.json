@@ -1,0 +1,20 @@
+{
+  "name": "आजचे पंचांग — Dinank",
+  "short_name": "पंचांग",
+  "description": "Elder-friendly, offline Kalnirnay-compatible Marathi, Hindi & English Panchang with Read Aloud audio.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf7f0",
+  "theme_color": "#b83214",
+  "lang": "mr",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

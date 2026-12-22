@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#b83214"/>
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="none" stroke="#f7d288" stroke-width="14" stroke-opacity="0.75"/>
+  <circle cx="256" cy="240" r="88" fill="#f7d288"/>
+  <g stroke="#f7d288" stroke-width="18" stroke-linecap="round">
+    <line x1="256" y1="98" x2="256" y2="124"/>
+    <line x1="256" y1="356" x2="256" y2="382"/>
+    <line x1="114" y1="240" x2="140" y2="240"/>
+    <line x1="372" y1="240" x2="398" y2="240"/>
+    <line x1="156" y1="140" x2="174" y2="158"/>
+    <line x1="338" y1="322" x2="356" y2="340"/>
+    <line x1="356" y1="140" x2="338" y2="158"/>
+    <line x1="174" y1="322" x2="156" y2="340"/>
+  </g>
+  <text x="256" y="264" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="92" font-weight="800" fill="#b83214">ॐ</text>
+</svg>
